@@ -62,7 +62,11 @@ function setupLogParser(client) {
         if (message.author.bot || (!message.attachments.size && !message.content.includes('http'))) return;
         try {
             if (!(await isWatched(message))) return;
-            await message.channel.sendTyping().catch(() => {});
+            if (message.author.bot) return;
+
+            const hasLogFile = message.attachments.some(f => /\.(log|txt|log\.gz)$/i.test(f.name));
+            const hasPasteLink = /mclo\.gs|pastebin\.com|paste\.ee|pastes\.dev|gist\.github|hastebin|hst\.sh|0x0\.st|bytebin|termbin|paste\.atlauncher/i.test(message.content);
+            if (!hasLogFile && !hasPasteLink) return;
             await replyWithResults(message);
         } catch (err) {
             console.error('[logparser] Failed to handle message:', err);
