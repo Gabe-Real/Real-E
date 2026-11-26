@@ -110,6 +110,12 @@ but please open an issue first for anything big so we can chat about it.
 
 ---
 
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for what Real-E stores and how to get it deleted, or run `/privacy` in Discord.
+
+---
+
 ## License
 
 Real-E is licensed under the [GNU General Public License v3.0 or later](LICENSE). You can use, change and share it,
