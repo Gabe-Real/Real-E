@@ -1,4 +1,4 @@
-const { Client, Collection, Events, GatewayIntentBits, MessageFlags, Partials, EmbedBuilder } = require('discord.js');
+const { Client, Collection, Events, GatewayIntentBits, MessageFlags, Partials, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const mongoose = require('mongoose');
