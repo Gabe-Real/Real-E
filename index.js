@@ -109,12 +109,25 @@ function attachmentList(message) {
     return list.slice(0, 1024) || '*None*';
 }
 
+const warnedMsglog = new Set(); // only warn once per server per restart
+
 async function getMsglogChannel(guild) {
     const config = await MsglogConfig.findOne({ guildId: guild.id });
     if (!config) return null;
 
     const channel = await guild.channels.fetch(config.msglogChannelId).catch(() => null);
-    return channel?.isTextBased() ? channel : null;
+    if (!channel?.isTextBased()) return null;
+
+    // Skip (with a warning) if Real-E can't post there, instead of throwing "Missing Access".
+    const needed = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
+    if (!channel.permissionsFor(guild.members.me)?.has(needed)) {
+        if (!warnedMsglog.has(guild.id)) {
+            warnedMsglog.add(guild.id);
+            console.warn(`[msglogs] Can't post in #${channel.name} (${channel.id}) in ${guild.name} (${guild.id}). Needs View Channel, Send Messages and Embed Links.`);
+        }
+        return null;
+    }
+    return channel;
 }
 
 client.on(Events.MessageUpdate, safe('messageUpdate', async (oldMsg, newMsg) => {
