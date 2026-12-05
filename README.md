@@ -39,7 +39,8 @@ You can also right-click any message → **Apps → Parse Minecraft Log**. Porte
 ### Utility
 Reaction roles, role management, welcome messages, tags (including quick tags), a pinboard, `/post` with a pop-up editor,
 user/avatar/banner info, Minecraft skins and UUIDs, QR codes, image tools, dictionary/thesaurus/Steam lookups,
-moving members between voice channels, and **per-server bot profiles** (`/botprofile`).
+moving members between voice channels, **per-server bot profiles** (`/botprofile`), emoji and sticker tools
+(`/emoji`, `/sticker`), and **live status charts** (`/status discord`, `/status reale`).
 
 ### Access & staff
 - `/request` and `/requests`: servers ask for access and staff approve or deny them. Approved servers get an invite locked to their server
@@ -94,7 +95,8 @@ src/main/js/dev/gabereal/real-e/
 ├── modules/              Bigger self-contained features
 │   ├── logparser/        Minecraft log parser (retrievers → parsers → processors)
 │   ├── access/           Access requests and the server allowlist
-│   └── staff/            Bot staff roles and /reale tools
+│   ├── staff/            Bot staff roles and /reale tools
+│   └── status/           Ping/health history and the /status charts
 ├── schemas/              MongoDB models
 └── utils/                Shared helpers (cases, modlog, permissions, UI, ...)
 ```

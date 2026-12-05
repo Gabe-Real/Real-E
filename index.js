@@ -14,6 +14,7 @@ const { startNotifyPoller } = require('./src/main/js/dev/gabereal/real-e/utils/n
 const { setupLogParser } = require('./src/main/js/dev/gabereal/real-e/modules/logparser');
 const { logCommand } = require('./src/main/js/dev/gabereal/real-e/utils/commandLog');
 const { setupAccess } = require('./src/main/js/dev/gabereal/real-e/modules/access');
+const { startStatusMonitor } = require('./src/main/js/dev/gabereal/real-e/modules/status/monitor');
 
 
 // ENVIRONMENT VARIABLES
@@ -324,6 +325,7 @@ client.once(Events.ClientReady, c => {
     startTempBanWatcher(c);
     startNotifyPoller(c);
     setupLogParser(c);
+    startStatusMonitor(c);
 });
 
 (async () => {
