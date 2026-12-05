@@ -3,8 +3,10 @@ const { text, divider, gallery, buttons, v2 } = require('../../utils/ui');
 const monitor = require('../../modules/status/monitor');
 const { renderChart } = require('../../modules/status/chart');
 
+// Line colours on the chart. The coloured names in the text block use the closest
+// colours Discord's ```ansi code blocks have, so they match the chart.
 const COLOURS = { green: '#23a55a', yellow: '#f0b232', blue: '#5c7cfa', pink: '#eb459e' };
-const ANSI = { green: 32, yellow: 33, blue: 34, pink: 35, grey: 30, reset: 0 };
+const ANSI = { green: 32, yellow: 33, blue: 34, pink: 35, cyan: 36 };
 const paint = (colour, s) => `\u001b[0;${ANSI[colour]}m${s}\u001b[0m`;
 
 const REFRESH_COOLDOWN = 10_000;
@@ -12,8 +14,9 @@ const lastRefresh = new Map();
 
 const STATUS_DOTS = { none: '🟢', minor: '🟡', major: '🟠', critical: '🔴', maintenance: '🔧' };
 
+/** One line of the stats block: coloured name, right-aligned value, then a short explanation. */
 function row(colour, name, value, note) {
-    return `${paint(colour, name.padEnd(11))} ${String(value).padStart(7)}  ${paint('grey', `(${note})`)}`;
+    return `${paint(colour, name.padEnd(11))} ${String(value).padStart(7)}  (${note})`;
 }
 
 const ms = (v) => (v == null ? '—' : `${Math.round(v)}ms`);
@@ -42,14 +45,15 @@ function viewButtons(view) {
 
 async function discordView(client) {
     const [latest, summary] = await Promise.all([
-        monitor.sample(client),
+        monitor.live(client),
         monitor.discordSummary(),
         monitor.refreshApiMetric(),
     ]);
     const now = Date.now();
     const samples = monitor.getSamples();
     const api = monitor.getApiPoints();
-    const apiNow = api.at(-1)?.value;
+    const apiLatest = api.at(-1);
+    const apiNow = apiLatest?.value;
 
     const stats = [
         row('green', 'WebSocket', ms(latest.ws), 'Live connection delay'),
@@ -63,7 +67,7 @@ async function discordView(client) {
         series: [
             { label: 'WebSocket', colour: COLOURS.green, points: samples.map(s => ({ t: s.t, value: s.ws })) },
             { label: 'REST', colour: COLOURS.yellow, points: samples.map(s => ({ t: s.t, value: s.rest })) },
-            { label: 'Discord', colour: COLOURS.blue, points: api },
+            { label: 'Discord', colour: COLOURS.blue, points: api, dots: true },
         ],
     });
 
@@ -79,9 +83,12 @@ async function discordView(client) {
         components.push(text(lines.join('\n')));
     }
 
+    const apiAge = apiLatest
+        ? `\n-# The Discord line is Discord's own figure: one reading every 5 minutes, latest from <t:${Math.floor(apiLatest.t / 1000)}:R>`
+        : '';
     components.push(
         gallery('attachment://status.png'),
-        text(footer(now)),
+        text(footer(now) + apiAge),
         divider(),
         viewButtons('discord'),
     );
@@ -89,7 +96,7 @@ async function discordView(client) {
 }
 
 async function realeView(client) {
-    const latest = await monitor.sample(client);
+    const latest = await monitor.live(client);
     const now = Date.now();
     const samples = monitor.getSamples();
     const servers = client.guilds.cache.size;
@@ -100,7 +107,7 @@ async function realeView(client) {
         row('yellow', 'Event loop', `${latest.loop}ms`, 'How busy Real-E is'),
         row('pink', 'Memory', `${Math.round(latest.memory)}MB`, 'RAM in use'),
         row('blue', 'CPU', `${latest.cpu}%`, 'Of one core'),
-        row('grey', 'Uptime', duration(process.uptime()), 'Since last restart'),
+        row('cyan', 'Uptime', duration(process.uptime()), 'Since last restart'),
     ].join('\n');
 
     const png = renderChart({
@@ -155,6 +162,7 @@ module.exports = {
         lastRefresh.set(message.id, Date.now());
     },
 
+    // Refresh / switch view buttons: status:discord or status:reale
     async handleButton(interaction) {
         const [, view] = interaction.customId.split(':');
         if (view !== 'discord' && view !== 'reale') return;

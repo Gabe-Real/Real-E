@@ -140,6 +140,25 @@ async function sample(client) {
     return entry;
 }
 
+/**
+ * Fresh numbers for a command reply without adding a point to the chart
+ * (an extra point a few seconds after a scheduled one made the lines jump).
+ * Event loop and CPU come from the last scheduled reading, since they need a time window.
+ */
+async function live(client) {
+    const [rest, db] = await Promise.all([restPing(client), dbPing()]);
+    const last = samples.at(-1);
+    return {
+        t: Date.now(),
+        ws: client.ws.ping >= 0 ? client.ws.ping : null,
+        rest: round(rest),
+        db: round(db),
+        loop: last?.loop ?? 0,
+        cpu: last?.cpu ?? 0,
+        memory: process.memoryUsage().rss / 1024 / 1024,
+    };
+}
+
 /** Start recording. Call once when the bot is ready. */
 function startStatusMonitor(client) {
     if (started) return;
@@ -154,6 +173,7 @@ function startStatusMonitor(client) {
 module.exports = {
     startStatusMonitor,
     sample,
+    live,
     discordSummary,
     refreshApiMetric,
     getSamples: () => samples.slice(),

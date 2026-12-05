@@ -18,15 +18,20 @@ const THEME = {
     empty: '#80848e',
 };
 
-/** Rounds the top of the chart up to a tidy number, e.g. 173 → 200, 3050 → 4000. */
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const power = 10 ** Math.floor(Math.log10(value));
-    for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
-        if (value <= step * power) return step * power;
+const GRID_LINES = 4;
+
+/** Picks a tidy gap between grid lines (1, 2, 2.5 or 5 × 10ⁿ) so the labels are round numbers. */
+function niceStep(max) {
+    const raw = max / GRID_LINES;
+    if (raw <= 0) return 25;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    for (const m of [1, 2, 2.5, 5, 10]) {
+        if (raw <= m * power) return m * power;
     }
     return 10 * power;
 }
+
+const formatNumber = (v) => String(Number(v.toFixed(2)));
 
 function roundedRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -82,7 +87,7 @@ function smoothLine(ctx, pts) {
 
 /**
  * @param {object} opts
- * @param {{ label: string, colour: string, points: { t: number, value: number|null }[] }[]} opts.series
+ * @param {{ label: string, colour: string, dots?: boolean, points: { t: number, value: number|null }[] }[]} opts.series
  * @param {number} opts.windowMs  How far back the chart goes (e.g. 30 minutes)
  * @param {string} [opts.unit]    Shown after the numbers on the left, e.g. "ms"
  * @param {number} [opts.now]
@@ -98,8 +103,9 @@ function renderChart({ series, windowMs, unit = 'ms', now = Date.now() }) {
     roundedRect(ctx, 0, 0, WIDTH, HEIGHT, 18);
     ctx.fill();
 
-    const values = series.flatMap(s => s.points.map(p => p.value)).filter(v => v != null);
-    const top = niceMax(Math.max(0, ...values) * 1.1);
+    const values = series.flatMap(s => s.points.filter(p => p.t >= start - 60_000).map(p => p.value)).filter(v => v != null);
+    const step = niceStep(Math.max(0, ...values) * 1.1);
+    const top = step * GRID_LINES;
     const y = (v) => plot.y + plot.h - (v / top) * plot.h;
     const x = (t) => plot.x + ((t - start) / windowMs) * plot.w;
 
@@ -107,8 +113,8 @@ function renderChart({ series, windowMs, unit = 'ms', now = Date.now() }) {
     ctx.font = '19px StatusInter';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
-    for (let i = 0; i <= 4; i++) {
-        const value = (top / 4) * i;
+    for (let i = 0; i <= GRID_LINES; i++) {
+        const value = step * i;
         const gy = y(value);
         ctx.strokeStyle = THEME.grid;
         ctx.lineWidth = 1;
@@ -117,16 +123,15 @@ function renderChart({ series, windowMs, unit = 'ms', now = Date.now() }) {
         ctx.lineTo(plot.x + plot.w, Math.round(gy) + 0.5);
         ctx.stroke();
         ctx.fillStyle = THEME.axis;
-        const label = value >= 10 || value === 0 ? Math.round(value) : value.toFixed(1);
-        ctx.fillText(`${label} ${unit}`, plot.x - 14, gy);
+        ctx.fillText(`${formatNumber(value)} ${unit}`, plot.x - 14, gy);
     }
 
     // Time labels along the bottom: 30m, 25m ... Now.
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     const minutes = Math.round(windowMs / 60_000);
-    const step = minutes > 30 ? 10 : 5;
-    for (let m = minutes; m >= 0; m -= step) {
+    const labelEvery = minutes > 30 ? 10 : 5;
+    for (let m = minutes; m >= 0; m -= labelEvery) {
         ctx.fillText(m === 0 ? 'Now' : `${m}m`, x(now - m * 60_000), plot.y + plot.h + 16);
     }
 
@@ -149,6 +154,14 @@ function renderChart({ series, windowMs, unit = 'ms', now = Date.now() }) {
             ctx.beginPath();
             smoothLine(ctx, run);
             ctx.stroke();
+            if (s.dots) {
+                ctx.fillStyle = s.colour;
+                for (const p of run) {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
         }
     }
     ctx.restore();
