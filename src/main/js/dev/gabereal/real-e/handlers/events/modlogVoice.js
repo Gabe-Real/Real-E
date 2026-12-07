@@ -92,7 +92,13 @@ module.exports = {
         const member = newState.member ?? oldState.member;
         if (!guild || !member || member.user.bot) return;
 
-        const muteOrDeafChanged = TOGGLES.some(t => oldState[t.key] !== newState[t.key]);
+        // Only count mute/deafen changes while they're in a call. Joining a call also "changes" these
+        // (from nothing to off, or to on if a mod muted them before they left), which isn't a mod action.
+        const inCallBothTimes = Boolean(oldState.channelId && newState.channelId);
+        const toggled = (t) => inCallBothTimes
+            && typeof oldState[t.key] === 'boolean' && typeof newState[t.key] === 'boolean'
+            && oldState[t.key] !== newState[t.key];
+        const muteOrDeafChanged = TOGGLES.some(toggled);
         const left = oldState.channelId && !newState.channelId;
         const moved = oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId;
         if (!muteOrDeafChanged && !left && !moved) return;
@@ -108,7 +114,7 @@ module.exports = {
 
             // Server mute / deafen (and turning them off again)
             for (const t of TOGGLES) {
-                if (oldState[t.key] === newState[t.key] || newState[t.key] == null) continue;
+                if (!toggled(t)) continue;
                 const turnedOn = newState[t.key];
                 const entry = auditOk ? await findMemberUpdate(guild, member.id, t.audit, turnedOn) : null;
                 const [title, colour] = turnedOn ? t.on : t.off;
