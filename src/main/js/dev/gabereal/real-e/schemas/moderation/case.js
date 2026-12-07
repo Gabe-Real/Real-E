@@ -15,8 +15,15 @@ const caseSchema = new mongoose.Schema({
     moderatorTag: String,
     reason: { type: String, default: 'No reason provided' },
     duration: String,    // e.g. "2d" for mutes and temp bans
-    evidence: String,    // screenshot / proof link
-    editedBy: String,    // last moderator to change the reason
+    evidence: String,    // screenshot / proof link, or a short note
+    // An image uploaded with /case edit. It's posted in the mod log channel and we keep a pointer to
+    // that message, because Discord image links expire; the fresh link is fetched each time the case is shown.
+    evidenceFile: {
+        channelId: String,
+        messageId: String,
+    },
+    editedBy: String,    // last moderator to edit the case
+    editedAt: Date,
 }, { timestamps: true });
 
 caseSchema.index({ guildId: 1, caseId: 1 }, { unique: true });

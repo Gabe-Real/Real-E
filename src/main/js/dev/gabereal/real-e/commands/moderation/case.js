@@ -1,4 +1,7 @@
-const { SlashCommandBuilder, PermissionFlagsBits, InteractionContextType, EmbedBuilder } = require('discord.js');
+const {
+    SlashCommandBuilder, PermissionFlagsBits, InteractionContextType, EmbedBuilder, AttachmentBuilder,
+    ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, FileUploadBuilder, StringSelectMenuBuilder, MessageFlags,
+} = require('discord.js');
 const ModCase = require('../../schemas/moderation/case');
 const { ACTIONS, formatCaseLine, caseSelectMenu } = require('../../utils/cases');
 const { sendModLog } = require('../../utils/modlog');
@@ -21,10 +24,9 @@ module.exports = {
                 .setDescription('Show a case')
                 .addIntegerOption(idOption))
         .addSubcommand(sub =>
-            sub.setName('reason')
-                .setDescription('Change the reason on a case')
-                .addIntegerOption(idOption)
-                .addStringOption(o => o.setName('reason').setDescription('New reason').setMaxLength(500).setRequired(true)))
+            sub.setName('edit')
+                .setDescription('Edit the reason, evidence or image on a case')
+                .addIntegerOption(idOption))
         .addSubcommand(sub =>
             sub.setName('delete')
                 .setDescription('Delete a case (Manage Server only)')
@@ -62,28 +64,8 @@ module.exports = {
             return interaction.reply(await buildCaseMessage(interaction, modCase));
         }
 
-        if (sub === 'reason') {
-            const oldReason = modCase.reason;
-            modCase.reason = interaction.options.getString('reason');
-            modCase.editedBy = interaction.user.id;
-            await modCase.save();
-
-            await interaction.reply(v2([
-                text(`## ✏️ Case #${caseId} updated`),
-                divider(),
-                text(`**Old reason:** ${oldReason}\n**New reason:** ${modCase.reason}`),
-            ], { ephemeral: true }));
-
-            await sendModLog(interaction.guild, new EmbedBuilder()
-                .setTitle(`✏️ Case #${caseId} Reason Changed`)
-                .setColor('Blurple')
-                .addFields(
-                    { name: 'Old reason', value: oldReason.slice(0, 1024) },
-                    { name: 'New reason', value: modCase.reason.slice(0, 1024) },
-                    { name: 'Moderator', value: `<@${interaction.user.id}>` }
-                )
-                .setTimestamp());
-            return;
+        if (sub === 'edit') {
+            return interaction.showModal(buildEditModal(modCase));
         }
 
         if (sub === 'delete') {
@@ -128,6 +110,13 @@ module.exports = {
             return interaction.reply(notice('🔒 Not allowed', 'You need **Timeout Members** to browse cases', { ephemeral: true }));
         }
         const [, kind, page, userId, moderatorId, action] = interaction.customId.split(':');
+
+        // ✏️ Edit button on a case card: case:edit:<caseId>
+        if (kind === 'edit') {
+            const modCase = await ModCase.findOne({ guildId: interaction.guildId, caseId: Number(page) });
+            if (!modCase) return interaction.reply(notice('🔍 Case not found', 'It may have been deleted', { ephemeral: true }));
+            return interaction.showModal(buildEditModal(modCase));
+        }
         if (kind !== 'list') return;
         const unset = (v) => (v === '-' ? undefined : v);
         const filters = { userId: unset(userId), moderatorId: unset(moderatorId), action: unset(action) };
@@ -144,7 +133,155 @@ module.exports = {
         if (!modCase) return interaction.reply(notice(`🔍 Case #${caseId} not found`, 'It may have been deleted', { ephemeral: true }));
         return interaction.reply(await buildCaseMessage(interaction, modCase, { ephemeral: true }));
     },
+
+    /** The edit form was sent (handlers/modals/caseEdit.js passes it here). */
+    handleEditSubmit,
 };
+
+const hasImageFile = (modCase) => Boolean(modCase.evidenceFile?.messageId);
+
+/** The pop-up form for /case edit and the ✏️ Edit button, filled in with what the case says now. */
+function buildEditModal(modCase) {
+    const modal = new ModalBuilder()
+        .setCustomId(`case:edit:${modCase.caseId}`)
+        .setTitle(`Edit case #${modCase.caseId}`);
+
+    const reason = new TextInputBuilder()
+        .setCustomId('reason')
+        .setStyle(TextInputStyle.Paragraph)
+        .setMaxLength(500)
+        .setRequired(true)
+        .setValue(modCase.reason.slice(0, 500));
+
+    const evidence = new TextInputBuilder()
+        .setCustomId('evidence')
+        .setStyle(TextInputStyle.Paragraph)
+        .setMaxLength(500)
+        .setRequired(false)
+        .setPlaceholder('https://... or a short note');
+    if (modCase.evidence) evidence.setValue(modCase.evidence.slice(0, 500));
+
+    const image = new FileUploadBuilder()
+        .setCustomId('image')
+        .setRequired(false)
+        .setMaxValues(1);
+
+    modal.addLabelComponents(
+        new LabelBuilder().setLabel('Reason').setTextInputComponent(reason),
+        new LabelBuilder()
+            .setLabel('Evidence link or note')
+            .setDescription('Image links show as a picture. Leave empty to remove it.')
+            .setTextInputComponent(evidence),
+        new LabelBuilder()
+            .setLabel(hasImageFile(modCase) ? 'Replace the image' : 'Add an image')
+            .setDescription(hasImageFile(modCase) ? 'Upload a new screenshot to replace the current one' : 'Upload a screenshot or other proof')
+            .setFileUploadComponent(image),
+    );
+
+    if (hasImageFile(modCase)) {
+        modal.addLabelComponents(new LabelBuilder()
+            .setLabel('Current image')
+            .setStringSelectMenuComponent(new StringSelectMenuBuilder()
+                .setCustomId('removeImage')
+                .setRequired(false)
+                .addOptions(
+                    { label: 'Keep it', value: 'keep', emoji: '🖼️', default: true },
+                    { label: 'Remove it', value: 'remove', emoji: '🗑️' },
+                )));
+    }
+    return modal;
+}
+
+/** The fresh link to a case's image, or null. Uploaded images live in the mod log, so their link is looked up each time. */
+async function resolveImage(guild, modCase) {
+    if (hasImageFile(modCase)) {
+        const channel = await guild.channels.fetch(modCase.evidenceFile.channelId).catch(() => null);
+        const message = await channel?.messages?.fetch(modCase.evidenceFile.messageId).catch(() => null);
+        const url = message?.attachments.first()?.url;
+        if (url) return url;
+    }
+    return modCase.evidence && IMAGE_URL.test(modCase.evidence) ? modCase.evidence : null;
+}
+
+const shorten = (s, n = 300) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+async function handleEditSubmit(interaction) {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
+        return interaction.reply(notice('🔒 Not allowed', 'You need **Timeout Members** to edit cases', { ephemeral: true }));
+    }
+    const caseId = Number(interaction.customId.split(':')[2]);
+    const modCase = await ModCase.findOne({ guildId: interaction.guildId, caseId });
+    if (!modCase) return interaction.reply(notice(`🔍 Case #${caseId} not found`, 'It may have been deleted while you were editing', { ephemeral: true }));
+
+    const fields = interaction.fields;
+    const reason = fields.getTextInputValue('reason').trim() || 'No reason provided';
+    const evidence = fields.getTextInputValue('evidence')?.trim() || undefined;
+    const upload = fields.getUploadedFiles('image')?.first() ?? null;
+    let remove = false;
+    try { remove = fields.getStringSelectValues('removeImage')?.[0] === 'remove'; } catch { /* no image, so no dropdown */ }
+
+    if (upload && !upload.contentType?.startsWith('image/')) {
+        return interaction.reply(notice('🖼️ That isn\'t an image', 'Upload a PNG, JPG, GIF or WEBP', { ephemeral: true }));
+    }
+
+    const changes = [];
+    if (reason !== modCase.reason) changes.push({ name: 'Reason', before: modCase.reason, after: reason });
+    if (evidence !== (modCase.evidence || undefined)) changes.push({ name: 'Evidence', before: modCase.evidence || 'None', after: evidence || 'Removed' });
+    if (upload) changes.push({ name: 'Image', before: hasImageFile(modCase) ? 'Old image' : 'None', after: 'New image uploaded' });
+    else if (remove && hasImageFile(modCase)) changes.push({ name: 'Image', before: 'Image', after: 'Removed' });
+
+    if (!changes.length) {
+        return interaction.reply(notice('✏️ Nothing changed', `Case #${caseId} is the same as before`, { ephemeral: true }));
+    }
+
+    // Uploading a file and posting to the mod log can take a moment.
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const embed = new EmbedBuilder()
+        .setTitle(`✏️ Case #${caseId} Edited`)
+        .setColor('Blurple')
+        .addFields(
+            ...changes.map(c => ({ name: c.name, value: `**Before:** ${shorten(c.before, 450)}\n**After:** ${shorten(c.after, 450)}` })),
+            { name: 'Moderator', value: `<@${interaction.user.id}>` },
+        )
+        .setTimestamp();
+
+    let warning = '';
+    if (upload) {
+        const ext = (upload.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+        const name = `case-${caseId}-evidence.${ext}`;
+        embed.setImage(`attachment://${name}`);
+        const logged = await sendModLog(interaction.guild, embed, { files: [new AttachmentBuilder(upload.url, { name })] });
+        if (logged) {
+            modCase.evidenceFile = { channelId: logged.channelId, messageId: logged.id };
+        } else {
+            // No mod log channel to keep the file in. Save the link anyway, but it will stop working after about a day.
+            modCase.evidenceFile = undefined;
+            modCase.evidence = upload.url;
+            warning = '\n-# ⚠️ No mod log channel is set, so the image link will stop working after about a day. Set one with `/logs modlogs` and upload it again.';
+        }
+    } else {
+        if (remove) modCase.evidenceFile = undefined;
+        await sendModLog(interaction.guild, embed);
+    }
+
+    modCase.reason = reason;
+    if (!(upload && warning)) modCase.evidence = evidence;
+    modCase.editedBy = interaction.user.id;
+    modCase.editedAt = new Date();
+    await modCase.save();
+
+    const summary = changes.map(c => c.name === 'Image'
+        ? `**Image:** ${c.after.toLowerCase()}`
+        : `**${c.name}:** ~~${shorten(c.before, 200)}~~ → ${shorten(c.after, 300)}`).join('\n');
+
+    return interaction.editReply(v2([
+        text(`## ✏️ Case #${caseId} updated\n-# ${changes.length} change${changes.length === 1 ? '' : 's'} saved${warning}`),
+        divider(),
+        text(summary),
+        buttons({ id: `case:edit:${caseId}`, label: 'Edit again', emoji: '✏️' }),
+    ]));
+}
 
 /** A page of cases matching the filters, with arrows and an "open a case" dropdown. */
 async function buildCaseList(guild, filters, page, options = {}) {
@@ -201,6 +338,7 @@ async function buildCaseMessage(interaction, modCase, options = {}) {
         `**Reason:** ${modCase.reason}`,
         modCase.evidence && !IMAGE_URL.test(modCase.evidence) && `**Evidence:** ${modCase.evidence}`,
     ].filter(Boolean).join('\n');
+    const image = await resolveImage(interaction.guild, modCase);
 
     const components = [
         section(`## ${emoji} Case #${modCase.caseId} · ${label}\n-# <t:${Math.floor(modCase.createdAt.getTime() / 1000)}:F>`, avatar),
@@ -208,9 +346,15 @@ async function buildCaseMessage(interaction, modCase, options = {}) {
         text(details),
     ];
 
-    if (modCase.evidence && IMAGE_URL.test(modCase.evidence)) components.push(gallery(modCase.evidence));
-    if (modCase.editedBy) components.push(text(`-# Reason last edited by <@${modCase.editedBy}>`));
+    if (image) components.push(gallery(image));
+    if (modCase.editedBy) {
+        const when = modCase.editedAt ? ` <t:${Math.floor(modCase.editedAt.getTime() / 1000)}:R>` : '';
+        components.push(text(`-# Last edited by <@${modCase.editedBy}>${when}`));
+    }
 
-    components.push(buttons({ id: `history:${modCase.userId}:1:new`, label: 'View history', emoji: '📂' }));
+    components.push(buttons(
+        { id: `case:edit:${modCase.caseId}`, label: 'Edit', emoji: '✏️' },
+        { id: `history:${modCase.userId}:1:new`, label: 'View history', emoji: '📂' },
+    ));
     return v2(components, options);
 }

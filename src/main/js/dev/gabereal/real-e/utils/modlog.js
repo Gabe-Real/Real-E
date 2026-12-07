@@ -6,17 +6,20 @@ const ModLog = require('../schemas/logging/modlogs');
  * so a logging failure can't break the moderation action that triggered it.
  * @param {import('discord.js').Guild} guild
  * @param {import('discord.js').EmbedBuilder} embed
+ * @param {{ files?: import('discord.js').AttachmentBuilder[] }} [extra]
+ * @returns {Promise<import('discord.js').Message|null>} The sent message, or null if nothing was sent
  */
-async function sendModLog(guild, embed) {
+async function sendModLog(guild, embed, extra = {}) {
     try {
         const config = await ModLog.findOne({ guildId: guild.id });
-        if (!config?.modlogChannelId) return;
+        if (!config?.modlogChannelId) return null;
 
         const channel = await guild.channels.fetch(config.modlogChannelId).catch(() => null);
-        if (channel?.isTextBased()) await channel.send({ embeds: [embed] });
+        if (channel?.isTextBased()) return await channel.send({ embeds: [embed], ...extra });
     } catch (err) {
         console.warn(`[ModLog] Failed to send modlog in ${guild.id}:`, err.message);
     }
+    return null;
 }
 
 /**
