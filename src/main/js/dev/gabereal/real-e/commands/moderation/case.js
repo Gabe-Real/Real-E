@@ -192,6 +192,9 @@ function buildEditModal(modCase) {
     return modal;
 }
 
+/** The image in a mod log message: inside its embed (how Real-E posts it), or as a plain attachment. */
+const imageFromMessage = (message) => message?.embeds?.[0]?.image?.url ?? message?.attachments?.first()?.url ?? null;
+
 const DISCORD_CDN = /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//i;
 
 /**
@@ -218,7 +221,8 @@ async function resolveImage(interaction, modCase) {
         const { channelId, messageId, url } = modCase.evidenceFile;
         const channel = await guild.channels.fetch(channelId).catch(() => null);
         const message = await channel?.messages?.fetch(messageId).catch(() => null);
-        const fresh = message?.attachments.first()?.url;
+        // The image sits inside the mod log embed, and Discord leaves the attachments list empty when it does that.
+        const fresh = imageFromMessage(message);
         if (fresh) return { url: fresh };
 
         // Couldn't read the message (deleted, or no permission). Try refreshing the saved link instead.
@@ -296,7 +300,7 @@ async function handleEditSubmit(interaction) {
         embed.setImage(`attachment://${name}`);
         const logged = await sendModLog(interaction.guild, embed, { files: [new AttachmentBuilder(upload.url, { name })] });
         if (logged) {
-            modCase.evidenceFile = { channelId: logged.channelId, messageId: logged.id, url: logged.attachments.first()?.url };
+            modCase.evidenceFile = { channelId: logged.channelId, messageId: logged.id, url: imageFromMessage(logged) };
         } else {
             // No mod log channel to keep the file in. Save the link anyway, but it will stop working after about a day.
             modCase.evidenceFile = undefined;
