@@ -1,0 +1,11 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: Real-E
+  structure:
+    - type: space
+      key: real-e
+      title: Real-E
+      path: docs
+      default: true
+      content:
+        directory: ./docs

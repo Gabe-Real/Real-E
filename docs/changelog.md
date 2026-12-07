@@ -1,0 +1,15 @@
+# Changelog
+
+Newest first.
+
+| Date | Update |
+|---|---|
+| 7 Dec 2026 | Added stacking reply-ping timeouts (each ping gets a longer timeout), more mod log events and voice channel logging. Fixed case images not showing. |
+| 5 Dec 2026 | Added `/status discord` and `/status reale` with live charts. |
+| 29 Nov 2026 | Added `/emoji` tools (info, download, steal) and sticker tools. |
+| 28 Nov 2026 | Fixed permission checks and message log channel issues. |
+| 26 Nov 2026 | Added the privacy policy, `/privacy` and command logging. Fixed file attachments in log channels. |
+| 16 Nov 2026 | Added access requests (`/request`, `/requests`) and the staff and management system (`/reale`). Reorganised the whole project structure. |
+| 15 Nov 2026 | Ported the Minecraft log parser from Cozy-crashes to JavaScript. |
+| 14 Nov 2026 | Added YouTube and Twitch alerts, the case system, per-server bot profiles, and deploying commands on startup. Chose GPL-3.0 as the licence. |
+| 13 Nov 2026 | Real-E published on GitHub (formerly Cord-E). |
