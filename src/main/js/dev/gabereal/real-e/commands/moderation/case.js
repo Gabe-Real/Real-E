@@ -192,15 +192,58 @@ function buildEditModal(modCase) {
     return modal;
 }
 
-/** The fresh link to a case's image, or null. Uploaded images live in the mod log, so their link is looked up each time. */
-async function resolveImage(guild, modCase) {
-    if (hasImageFile(modCase)) {
-        const channel = await guild.channels.fetch(modCase.evidenceFile.channelId).catch(() => null);
-        const message = await channel?.messages?.fetch(modCase.evidenceFile.messageId).catch(() => null);
-        const url = message?.attachments.first()?.url;
-        if (url) return url;
+const DISCORD_CDN = /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//i;
+
+/**
+ * Discord image links stop working after about a day. This asks Discord for a fresh copy of the link.
+ * Returns the link unchanged if it isn't a Discord one, or null if Discord won't refresh it.
+ */
+async function refreshDiscordLink(client, url) {
+    if (!DISCORD_CDN.test(url)) return url;
+    try {
+        const res = await client.rest.post('/attachments/refresh-urls', { body: { attachment_urls: [url] } });
+        return res?.refreshed_urls?.[0]?.refreshed ?? null;
+    } catch {
+        return null;
     }
-    return modCase.evidence && IMAGE_URL.test(modCase.evidence) ? modCase.evidence : null;
+}
+
+/**
+ * The image to show on a case card, plus a note if there should be one but Real-E can't get it.
+ * Uploaded images live in the mod log, so the fresh link is looked up from that message each time.
+ */
+async function resolveImage(interaction, modCase) {
+    const guild = interaction.guild;
+    if (hasImageFile(modCase)) {
+        const { channelId, messageId, url } = modCase.evidenceFile;
+        const channel = await guild.channels.fetch(channelId).catch(() => null);
+        const message = await channel?.messages?.fetch(messageId).catch(() => null);
+        const fresh = message?.attachments.first()?.url;
+        if (fresh) return { url: fresh };
+
+        // Couldn't read the message (deleted, or no permission). Try refreshing the saved link instead.
+        const refreshed = url && await refreshDiscordLink(interaction.client, url);
+        if (refreshed) return { url: refreshed };
+
+        if (!channel) return { problem: 'This case had an image, but the mod log channel it was kept in has been deleted.' };
+        if (!message) {
+            const me = guild.members.me;
+            const perms = me && channel.permissionsFor(me);
+            const canRead = perms?.has(['ViewChannel', 'ReadMessageHistory']);
+            return {
+                problem: canRead
+                    ? `This case had an image, but its message in <#${channelId}> has been deleted. Upload it again with ✏️ Edit.`
+                    : `This case has an image, but Real-E can't open it. Give Real-E **View Channel** and **Read Message History** in <#${channelId}>.`,
+            };
+        }
+        return { problem: 'This case has an image, but Discord didn\'t return it.' };
+    }
+
+    if (modCase.evidence && IMAGE_URL.test(modCase.evidence)) {
+        const url = await refreshDiscordLink(interaction.client, modCase.evidence);
+        return url ? { url } : { problem: 'The evidence image has expired. Upload it again with ✏️ Edit.' };
+    }
+    return {};
 }
 
 const shorten = (s, n = 300) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -253,7 +296,7 @@ async function handleEditSubmit(interaction) {
         embed.setImage(`attachment://${name}`);
         const logged = await sendModLog(interaction.guild, embed, { files: [new AttachmentBuilder(upload.url, { name })] });
         if (logged) {
-            modCase.evidenceFile = { channelId: logged.channelId, messageId: logged.id };
+            modCase.evidenceFile = { channelId: logged.channelId, messageId: logged.id, url: logged.attachments.first()?.url };
         } else {
             // No mod log channel to keep the file in. Save the link anyway, but it will stop working after about a day.
             modCase.evidenceFile = undefined;
@@ -338,7 +381,7 @@ async function buildCaseMessage(interaction, modCase, options = {}) {
         `**Reason:** ${modCase.reason}`,
         modCase.evidence && !IMAGE_URL.test(modCase.evidence) && `**Evidence:** ${modCase.evidence}`,
     ].filter(Boolean).join('\n');
-    const image = await resolveImage(interaction.guild, modCase);
+    const image = await resolveImage(interaction, modCase);
 
     const components = [
         section(`## ${emoji} Case #${modCase.caseId} · ${label}\n-# <t:${Math.floor(modCase.createdAt.getTime() / 1000)}:F>`, avatar),
@@ -346,7 +389,8 @@ async function buildCaseMessage(interaction, modCase, options = {}) {
         text(details),
     ];
 
-    if (image) components.push(gallery(image));
+    if (image.url) components.push(gallery(image.url));
+    else if (image.problem) components.push(text(`-# 🖼️ ${image.problem}`));
     if (modCase.editedBy) {
         const when = modCase.editedAt ? ` <t:${Math.floor(modCase.editedAt.getTime() / 1000)}:R>` : '';
         components.push(text(`-# Last edited by <@${modCase.editedBy}>${when}`));

@@ -21,6 +21,7 @@ const caseSchema = new mongoose.Schema({
     evidenceFile: {
         channelId: String,
         messageId: String,
+        url: String,     // backup link, refreshed with Discord if the message can't be read
     },
     editedBy: String,    // last moderator to edit the case
     editedAt: Date,
