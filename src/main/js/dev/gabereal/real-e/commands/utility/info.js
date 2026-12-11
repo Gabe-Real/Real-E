@@ -42,21 +42,21 @@ function docsUrl(page) {
     return page ? `${site}/${DOC_PATHS[page]}` : site;
 }
 
-// /info docs, grouped like the docs sidebar: [group title, [[page key, emoji, title, one-line description]]]
+// /info docs, grouped like the docs sidebar (a divider goes between each group): [page key, title, one-line description]
 const DOC_GROUPS = [
     [
-        ['gettingStarted', '', 'Getting Real-E', 'How to get Real-E in your server'],
-        ['commands', '', 'All commands', 'Every command and what it does'],
+        ['gettingStarted', 'Getting Real-E', 'How to get Real-E in your server'],
+        ['commands', 'All commands', 'Every command and what it does'],
     ],
     [
-        ['moderation', '', 'Moderation & cases', 'Warns, bans, cases and mod logs'],
-        ['logParser', '', 'Minecraft log parser', 'Crash reports explained automatically'],
-        ['alerts', '', 'YouTube & Twitch alerts', 'Uploads, Shorts and streams'],
+        ['moderation', 'Moderation & cases', 'Warns, bans, cases and mod logs'],
+        ['logParser', 'Minecraft log parser', 'Crash reports explained automatically'],
+        ['alerts', 'YouTube & Twitch alerts', 'Uploads, Shorts and streams'],
     ],
     [
-        ['staff', '', 'Staff members', 'Who looks after Real-E'],
-        ['changelog', '', 'Changelog', 'What\'s new'],
-        ['privacy', '', 'Privacy policy', 'What Real-E keeps and why'],
+        ['staff', 'Staff members', 'Who looks after Real-E'],
+        ['changelog', 'Changelog', 'What\'s new'],
+        ['privacy', 'Privacy policy', 'What Real-E keeps and why'],
     ],
 ];
 
@@ -134,14 +134,14 @@ async function developerInfo(interaction) {
 }
 
 /** One docs page: title and description on the left, an "Open" button lined up on the right. */
-const docRow = ([page, emoji, title, description]) => new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`${emoji} **${title}**\n-# ${description}`))
+const docRow = ([page, title, description]) => new SectionBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**${title}**\n-# ${description}`))
     .setButtonAccessory(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Open').setURL(docsUrl(page)));
 
 function docsInfo() {
     const components = [heading('📖 Real-E docs', 'Guides for every feature and command')];
-    for (const [group, pages] of DOC_GROUPS) {
-        components.push(divider(), text(`### ${group}`), ...pages.map(docRow));
+    for (const pages of DOC_GROUPS) {
+        components.push(divider(), ...pages.map(docRow));
     }
     components.push(divider(), buttons({ url: docsUrl(), label: 'Open the full docs', emoji: '📖' }));
     return v2(components);
