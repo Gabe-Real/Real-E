@@ -44,20 +44,20 @@ function docsUrl(page) {
 
 // /info docs, grouped like the docs sidebar: [group title, [[page key, emoji, title, one-line description]]]
 const DOC_GROUPS = [
-    ['Getting started', [
+    [
         ['gettingStarted', '', 'Getting Real-E', 'How to get Real-E in your server'],
         ['commands', '', 'All commands', 'Every command and what it does'],
-    ]],
-    ['Features', [
+    ],
+    [
         ['moderation', '', 'Moderation & cases', 'Warns, bans, cases and mod logs'],
         ['logParser', '', 'Minecraft log parser', 'Crash reports explained automatically'],
         ['alerts', '', 'YouTube & Twitch alerts', 'Uploads, Shorts and streams'],
-    ]],
-    ['More', [
+    ],
+    [
         ['staff', '', 'Staff members', 'Who looks after Real-E'],
         ['changelog', '', 'Changelog', 'What\'s new'],
         ['privacy', '', 'Privacy policy', 'What Real-E keeps and why'],
-    ]],
+    ],
 ];
 
 const ts = (ms, style = 'D') => `<t:${Math.floor(ms / 1000)}:${style}>`;
