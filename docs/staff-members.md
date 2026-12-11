@@ -2,7 +2,7 @@
 description: Who's on the Real-E staff team.
 ---
 
-# 👥 Staff members
+# Staff members
 
 | Name | Role(s) |
 |---|---|
