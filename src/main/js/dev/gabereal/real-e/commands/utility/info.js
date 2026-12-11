@@ -4,7 +4,8 @@ const {
     SlashCommandBuilder, InteractionContextType, ChannelType, GuildVerificationLevel, PermissionFlagsBits,
     version: djsVersion,
 } = require('discord.js');
-const { text, divider, section, gallery, buttons, heading, v2, notice } = require('../../utils/ui');
+const { SectionBuilder, TextDisplayBuilder, ButtonBuilder } = require('discord.js');
+const { text, divider, section, gallery, buttons, heading, v2, notice, ButtonStyle } = require('../../utils/ui');
 const { requestUrl } = require('../../modules/access/links');
 const { devIds } = require('../../modules/staff/roles');
 
@@ -17,26 +18,47 @@ const DEVELOPER_LINKS = [
     { url: 'https://discord.gabereal.co.uk', label: 'Discord server', emoji: '💬' },
 ];
 
-// Main docs pages: [button label, emoji, path inside docs/ without ".md"].
-const DOC_PAGES = [
-    ['Getting Real-E', '🚀', 'getting-started/getting-real-e'],
-    ['All commands', '📚', 'commands/README'],
-    ['Moderation & cases', '🔨', 'features/moderation-and-cases'],
-    ['Log parser', '⛏️', 'features/minecraft-log-parser'],
-    ['YouTube & Twitch', '🔔', 'features/youtube-and-twitch-alerts'],
-    ['Changelog', '📝', 'changelog'],
-    ['Privacy', '🔒', 'privacy'],
-];
+// The docs site. Set DOCS_URL in .env to point somewhere else (e.g. a custom domain).
+const DOCS_SITE = 'https://gabe-real.gitbook.io/real-e';
 
-/**
- * Link to a docs page. With DOCS_URL set (the GitBook site) pages have no ".md" and a folder's
- * README is just the folder. Without it, links go to the docs folder on GitHub.
- */
-function docsUrl(page = '') {
-    const site = process.env.DOCS_URL?.replace(/\/+$/, '');
-    if (site) return page ? `${site}/${page.replace(/(^|\/)README$/, '')}`.replace(/\/$/, '') : site;
-    return page ? `${GITHUB}/blob/main/docs/${page}.md` : `${GITHUB}/tree/main/docs`;
+// GitBook page addresses. These follow the sidebar groups in docs/SUMMARY.md, not the file paths,
+// so "All Commands" (docs/commands/README.md) lives at commands/commands.
+const DOC_PATHS = {
+    gettingStarted: 'getting-started/getting-real-e',
+    commands: 'commands/commands',
+    moderation: 'features/moderation-and-cases',
+    logParser: 'features/minecraft-log-parser',
+    alerts: 'features/youtube-and-twitch-alerts',
+    status: 'features/status',
+    staff: 'more/staff-members',
+    changelog: 'more/changelog',
+    privacy: 'more/privacy',
+    selfHosting: 'self-hosting/setup',
+};
+
+/** Link to a docs page by its key in DOC_PATHS, or the docs home page with no key. */
+function docsUrl(page) {
+    const site = (process.env.DOCS_URL || DOCS_SITE).replace(/\/+$/, '');
+    return page ? `${site}/${DOC_PATHS[page]}` : site;
 }
+
+// /info docs, grouped like the docs sidebar: [group title, [[page key, emoji, title, one-line description]]]
+const DOC_GROUPS = [
+    ['🚀 Getting started', [
+        ['gettingStarted', '📨', 'Getting Real-E', 'How to get Real-E in your server'],
+        ['commands', '📚', 'All commands', 'Every command and what it does'],
+    ]],
+    ['✨ Features', [
+        ['moderation', '🔨', 'Moderation & cases', 'Warns, bans, cases and mod logs'],
+        ['logParser', '⛏️', 'Minecraft log parser', 'Crash reports explained automatically'],
+        ['alerts', '🔔', 'YouTube & Twitch alerts', 'Uploads, Shorts and streams'],
+    ]],
+    ['📋 More', [
+        ['staff', '👥', 'Staff members', 'Who looks after Real-E'],
+        ['changelog', '📝', 'Changelog', 'What\'s new'],
+        ['privacy', '🔒', 'Privacy policy', 'What Real-E keeps and why'],
+    ]],
+];
 
 const ts = (ms, style = 'D') => `<t:${Math.floor(ms / 1000)}:${style}>`;
 const created = (ms) => `${ts(ms)} (${ts(ms, 'R')})`;
@@ -111,15 +133,18 @@ async function developerInfo(interaction) {
     ]);
 }
 
+/** One docs page: title and description on the left, an "Open" button lined up on the right. */
+const docRow = ([page, emoji, title, description]) => new SectionBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`${emoji} **${title}**\n-# ${description}`))
+    .setButtonAccessory(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Open').setURL(docsUrl(page)));
+
 function docsInfo() {
-    const pageButtons = DOC_PAGES.map(([label, emoji, page]) => ({ url: docsUrl(page), label, emoji }));
-    return v2([
-        heading('📖 Real-E docs', 'Guides for every feature and command'),
-        text(`Everything is at **[the Real-E docs](${docsUrl()})**. Here are the main pages:`),
-        divider(),
-        buttons(...pageButtons.slice(0, 4)),
-        buttons(...pageButtons.slice(4)),
-    ]);
+    const components = [heading('📖 Real-E docs', 'Guides for every feature and command')];
+    for (const [group, pages] of DOC_GROUPS) {
+        components.push(divider(), text(`### ${group}`), ...pages.map(docRow));
+    }
+    components.push(divider(), buttons({ url: docsUrl(), label: 'Open the full docs', emoji: '📖' }));
+    return v2(components);
 }
 
 function privacyInfo() {
@@ -148,7 +173,7 @@ function inviteInfo() {
         divider(),
         buttons(
             { url: requestUrl(), label: 'Ask for access', emoji: '📨' },
-            { url: docsUrl('getting-started/getting-real-e'), label: 'How it works', emoji: '📖' },
+            { url: docsUrl('gettingStarted'), label: 'How it works', emoji: '📖' },
         ),
     ]);
 }
