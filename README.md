@@ -112,9 +112,10 @@ but please open an issue first for anything big so we can chat about it.
 
 ---
 
-## Privacy
+## Privacy and terms
 
 See [PRIVACY.md](PRIVACY.md) for what Real-E stores and how to get it deleted, or run `/privacy` in Discord.
+The rules for using Real-E are in [TERMS.md](TERMS.md), or run `/info terms`.
 
 ---
 

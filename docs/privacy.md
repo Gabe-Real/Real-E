@@ -71,6 +71,10 @@ You can also ask what data Real-E holds about you, or for it to be corrected, th
 
 You must meet Discord's minimum age to use Discord, and so Real-E.
 
+## Terms of Service
+
+The rules for using Real-E are in the [Terms of Service](terms.md).
+
 ## Changes
 
 If this policy changes, the date at the top will be updated, and big changes will be announced in Real-E's update posts.

@@ -46,3 +46,4 @@
 * [Changelog](changelog.md)
 * [Roadmap](roadmap.md)
 * [Privacy Policy](privacy.md)
+* [Terms of Service](terms.md)

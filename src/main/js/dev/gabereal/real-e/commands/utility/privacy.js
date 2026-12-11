@@ -3,6 +3,7 @@ const { text, divider, v2 } = require('../../utils/ui');
 const { notifyOwners } = require('../../modules/access');
 
 const POLICY_URL = 'https://github.com/Gabe-Real/Real-E/blob/main/PRIVACY.md';
+const TERMS_URL = 'https://github.com/Gabe-Real/Real-E/blob/main/TERMS.md';
 
 // One deletion request per person per day, so the button can't be used to spam staff.
 const recentRequests = new Map();
@@ -28,6 +29,7 @@ module.exports = {
             divider(),
             new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setURL(POLICY_URL).setLabel('Full privacy policy').setStyle(ButtonStyle.Link),
+                new ButtonBuilder().setURL(TERMS_URL).setLabel('Terms of Service').setStyle(ButtonStyle.Link),
                 new ButtonBuilder().setCustomId('privacy:delete').setLabel('Request deletion').setEmoji('🗑️').setStyle(ButtonStyle.Danger),
             ),
         ], { ephemeral: true }));

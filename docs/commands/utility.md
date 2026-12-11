@@ -408,7 +408,7 @@ Get a nice sepia overlay on an avatar
 
 ## /info
 
-Info about Real-E, its docs, this server, a role or a channel. For info about a person, use `/user`.
+Info about Real-E, its docs and rules, this server, a role or a channel. For info about a person, use `/user`.
 
 ### /info bot
 
@@ -425,6 +425,10 @@ Links to the Real-E docs
 ### /info privacy
 
 What Real-E keeps about you
+
+### /info terms
+
+The rules for using Real-E
 
 ### /info invite
 

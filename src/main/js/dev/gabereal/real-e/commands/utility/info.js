@@ -12,6 +12,7 @@ const { devIds } = require('../../modules/staff/roles');
 const ROOT = path.resolve(__dirname, '../../../../../../../..');
 const GITHUB = 'https://github.com/Gabe-Real/Real-E';
 const POLICY_URL = `${GITHUB}/blob/main/PRIVACY.md`;
+const TERMS_URL = `${GITHUB}/blob/main/TERMS.md`;
 const DEVELOPER_LINKS = [
     { url: 'https://www.youtube.com/@Gabe_Reals', label: 'YouTube', emoji: '📺' },
     { url: 'https://github.com/Gabe-Real', label: 'GitHub', emoji: '💻' },
@@ -33,6 +34,7 @@ const DOC_PATHS = {
     staff: 'more/staff-members',
     changelog: 'more/changelog',
     privacy: 'more/privacy',
+    terms: 'more/terms',
     selfHosting: 'self-hosting/setup',
 };
 
@@ -57,6 +59,7 @@ const DOC_GROUPS = [
         ['staff', 'Staff members', 'Who looks after Real-E'],
         ['changelog', 'Changelog', 'What\'s new'],
         ['privacy', 'Privacy policy', 'What Real-E keeps and why'],
+        ['terms', 'Terms of Service', 'The rules for using Real-E'],
     ],
 ];
 
@@ -159,6 +162,26 @@ function privacyInfo() {
         buttons(
             { url: POLICY_URL, label: 'Full privacy policy', emoji: '📄' },
             { url: docsUrl('privacy'), label: 'Privacy in the docs', emoji: '📖' },
+            { url: TERMS_URL, label: 'Terms of Service' },
+        ),
+    ]);
+}
+
+function termsInfo() {
+    return v2([
+        heading('📜 Terms of Service', 'The rules for using Real-E'),
+        text(
+            '- Follow Discord\'s Terms of Service and Community Guidelines when using Real-E.\n' +
+            '- Don\'t abuse, spam or try to break Real-E, or use it to hurt anyone.\n' +
+            '- Breaking the rules can get you blocked from Real-E, your server removed, or a report to Discord, without warning.\n' +
+            '- Real-E is free and comes with no guarantees. It might be down, change, or make mistakes.'
+        ),
+        text('-# What Real-E stores about you is covered by the privacy policy. Run `/privacy` to ask for your data to be deleted'),
+        divider(),
+        buttons(
+            { url: TERMS_URL, label: 'Full terms' },
+            { url: docsUrl('terms'), label: 'Terms in the docs' },
+            { url: POLICY_URL, label: 'Privacy policy' },
         ),
     ]);
 }
@@ -329,12 +352,13 @@ const SERVER_ONLY = new Set(['server', 'role', 'channel']);
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('info')
-        .setDescription('Info about Real-E, its docs, this server, a role or a channel')
+        .setDescription('Info about Real-E, its docs and rules, this server, a role or a channel')
         .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addSubcommand(sub => sub.setName('bot').setDescription('Real-E\'s version, uptime, servers and ping'))
         .addSubcommand(sub => sub.setName('developer').setDescription('Who makes Real-E'))
         .addSubcommand(sub => sub.setName('docs').setDescription('Links to the Real-E docs'))
         .addSubcommand(sub => sub.setName('privacy').setDescription('What Real-E keeps about you'))
+        .addSubcommand(sub => sub.setName('terms').setDescription('The rules for using Real-E'))
         .addSubcommand(sub => sub.setName('invite').setDescription('How to get Real-E in your server'))
         .addSubcommand(sub => sub.setName('server').setDescription('Info about this server'))
         .addSubcommand(sub => sub.setName('role').setDescription('Info about a role')
@@ -352,6 +376,7 @@ module.exports = {
         if (sub === 'developer') return interaction.reply(await developerInfo(interaction));
         if (sub === 'docs') return interaction.reply(docsInfo());
         if (sub === 'privacy') return interaction.reply(privacyInfo());
+        if (sub === 'terms') return interaction.reply(termsInfo());
         if (sub === 'invite') return interaction.reply(inviteInfo());
         if (sub === 'server') return interaction.reply(await serverInfo(interaction));
         if (sub === 'channel') return interaction.reply(channelInfo(interaction));

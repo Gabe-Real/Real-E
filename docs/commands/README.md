@@ -32,7 +32,7 @@ Every Real-E command in one place. Click a category for the full options.
 | `/convert` | [Utility](utility.md) | Convert units, currencies, colours, number bases and Minecraft amounts |
 | `/emoji` | [Utility](utility.md) | Emoji tools |
 | `/image` | [Utility](utility.md) | Image commands to customise pictures. |
-| `/info` | [Utility](utility.md) | Info about Real-E, its docs, this server, a role or a channel |
+| `/info` | [Utility](utility.md) | Info about Real-E, its docs and rules, this server, a role or a channel |
 | `/lookup` | [Utility](utility.md) | Look things up: words, Wikipedia, Minecraft mods, GitHub, etc. |
 | `/move` | [Utility](utility.md) | Move members between voice channels. |
 | `/privacy` | [Utility](utility.md) | What Real-E stores about you, and how to get it deleted |
