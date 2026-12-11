@@ -78,6 +78,125 @@ Browse every case in this server
 | `action` | Text | No | Only this type of action |
 | `public` | True/False | No | Show this to everyone in the channel? (default: only you) |
 
+## /clear
+
+Delete messages in the channel you run it in. Pick a filter, then how many matching messages to delete. Every filter can also be narrowed with `user` and `text`. The reply is only shown to you.
+
+- Messages older than 14 days and pinned messages are skipped (Discord doesn't allow bulk-deleting old messages). The reply says how many were skipped and why.
+- Deleting more than 50 asks you to confirm first.
+- The mod log gets the count, filter, channel and moderator, with an HTML transcript of the deleted messages attached.
+- You need **Manage Messages**, and so does Real-E (plus **Read Message History**).
+
+### /clear all
+
+Delete the last messages, whoever sent them
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear user
+
+Delete messages from one person
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `user` | User | Yes | Whose messages to delete |
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear bots
+
+Delete messages from bots
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear humans
+
+Delete messages from people (not bots)
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear links
+
+Delete messages with links
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear attachments
+
+Delete messages with images or files
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear embeds
+
+Delete messages with embeds
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear mentions
+
+Delete messages that @mention someone
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear contains
+
+Delete messages containing some text
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `text` | Text | Yes | Delete messages with this text in them |
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+
+### /clear stickers
+
+Delete messages with stickers
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
+### /clear invites
+
+Delete messages with Discord invite links
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Whole number | Yes | How many matching messages to delete (1-500) |
+| `user` | User | No | Only messages from this person |
+| `text` | Text | No | Only messages containing this text |
+
 ## /disconnect
 
 Disconnects a user from their voice channel.

@@ -7,6 +7,7 @@ Every Real-E command in one place. Click a category for the full options.
 | `/ban` | [Moderation](moderation.md) | Ban a user by ID or username, optionally for a set time |
 | `/bannedreactions` | [Moderation](moderation.md) | Manage banned reactions in this server. |
 | `/case` | [Moderation](moderation.md) | Look up or edit a moderation case |
+| `/clear` | [Moderation](moderation.md) | Delete messages in this channel, with filters |
 | `/disconnect` | [Moderation](moderation.md) | Disconnects a user from their voice channel. |
 | `/dm` | [Moderation](moderation.md) | DM a user |
 | `/history` | [Moderation](moderation.md) | See every moderation case for a user |
@@ -32,7 +33,7 @@ Every Real-E command in one place. Click a category for the full options.
 | `/emoji` | [Utility](utility.md) | Emoji tools |
 | `/image` | [Utility](utility.md) | Image commands to customise pictures. |
 | `/info` | [Utility](utility.md) | Info about Real-E, its docs, this server, a role or a channel |
-| `/lookup` | [Utility](utility.md) | Various lookup utilities (thesaurus, definitions, steam ect...) |
+| `/lookup` | [Utility](utility.md) | Look things up: words, Wikipedia, Minecraft mods, GitHub, etc. |
 | `/move` | [Utility](utility.md) | Move members between voice channels. |
 | `/privacy` | [Utility](utility.md) | What Real-E stores about you, and how to get it deleted |
 | `/reactionroles` | [Utility](utility.md) | Manage reaction role messages |

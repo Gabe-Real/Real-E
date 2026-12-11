@@ -452,23 +452,67 @@ Info about a channel (this one if you leave it empty)
 
 ## /lookup
 
-Various lookup utilities (thesaurus, definitions, steam ect...)
+Look things up without leaving Discord: words, Wikipedia, Minecraft mods, GitHub and the Minecraft Wiki. Start typing in `query` to get suggestions for Wikipedia, Modrinth, CurseForge and the Minecraft Wiki. If nothing is found, only you see the message.
+
+{% hint style="info" %}
+`/lookup curseforge` only shows up when `CURSEFORGE_API_KEY` is set in `.env`. GitHub allows 60 lookups an hour without a token; set `GITHUB_TOKEN` to raise that.
+{% endhint %}
 
 ### /lookup thesaurus
 
-Get 3 synonyms and antonyms for a word.
+Get 3 synonyms and antonyms for a word
 
 | Option | Type | Required | What it does |
 |---|---|---|---|
-| `query` | Text | Yes | The word to search for. |
+| `query` | Text | Yes | The word to search for |
 
 ### /lookup definition
 
-Look up the definition of a word.
+Look up the definition of a word
 
 | Option | Type | Required | What it does |
 |---|---|---|---|
-| `query` | Text | Yes | The word you're looking for. |
+| `query` | Text | Yes | The word you're looking for |
+
+### /lookup wikipedia
+
+A short summary of a Wikipedia article
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `query` | Text | Yes | What to look up (start typing for suggestions) |
+
+### /lookup modrinth
+
+A mod, modpack, plugin or resource pack on Modrinth
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `query` | Text | Yes | The project name (start typing for suggestions) |
+
+### /lookup curseforge
+
+A Minecraft mod on CurseForge
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `query` | Text | Yes | The mod name (start typing for suggestions) |
+
+### /lookup github
+
+A GitHub repository or user
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `query` | Text | Yes | owner/repo, a github.com link, or a username |
+
+### /lookup mcwiki
+
+Search the Minecraft Wiki
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `query` | Text | Yes | What to look up (start typing for suggestions) |
 
 ## /move
 
