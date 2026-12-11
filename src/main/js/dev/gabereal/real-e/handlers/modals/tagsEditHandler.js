@@ -13,7 +13,7 @@ module.exports = {
         const tag = await Tag.findOneAndUpdate(
             { guildId: interaction.guild.id, name },
             { content },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!tag) {

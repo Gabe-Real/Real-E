@@ -87,7 +87,7 @@ module.exports = {
             const config = await WelcomeConfig.findOneAndUpdate(
                 { guildId },
                 update,
-                { new: true }
+                { returnDocument: 'after' }
             );
 
             if ((type === 'join' || type === 'both') && (!config?.channelId || !config?.message)) {

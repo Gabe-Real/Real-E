@@ -22,7 +22,7 @@ async function createCase({ guild, action, user, moderator, reason, duration, ev
         const counter = await CaseCounter.findOneAndUpdate(
             { guildId: guild.id },
             { $inc: { seq: 1 } },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: 'after' }
         );
 
         return await ModCase.create({

@@ -4,6 +4,7 @@ Newest first.
 
 | Date | Update |
 |---|---|
+| 11 Dec 2026 | Added `/convert` (18 categories: units, currency, colours, number bases, fuel economy and Minecraft) and `/info` (bot, developer, docs, privacy, invite, server, role and channel). |
 | 7 Dec 2026 | Added stacking reply-ping timeouts (each ping gets a longer timeout), more mod log events and voice channel logging. Fixed case images not showing. |
 | 5 Dec 2026 | Added `/status discord` and `/status reale` with live charts. |
 | 29 Nov 2026 | Added `/emoji` tools (info, download, steal) and sticker tools. |

@@ -23,7 +23,7 @@ async function getChannelIds(guildId) {
 
 async function setChannel(guildId, channelId, enabled) {
     const update = enabled ? { $addToSet: { channelIds: channelId } } : { $pull: { channelIds: channelId } };
-    const doc = await LogParserSettings.findOneAndUpdate({ guildId }, update, { upsert: true, new: true });
+    const doc = await LogParserSettings.findOneAndUpdate({ guildId }, update, { upsert: true, returnDocument: 'after' });
     cache.delete(guildId);
     return doc.channelIds;
 }

@@ -1,6 +1,6 @@
 # Utility
 
-Roles, welcome messages, emoji tools, bot profiles, status and more.
+Roles, welcome messages, conversions, info, emoji tools, bot profiles, status and more.
 
 ## /bansync
 
@@ -118,6 +118,195 @@ Get the context of a message.
 | `channel` | Channel | Yes | The channel to get the context of |
 | `message_id` | Text | Yes | The message_id to get the context of |
 
+## /convert
+
+Convert units, money, colours, number bases and Minecraft amounts. Each category is its own subcommand. Start typing in `from` and `to` to search that category's units (names, symbols and things like "pound" or "mph" all work). Press **🔄 Swap** on the reply to convert the other way.
+
+{% hint style="info" %}
+Results are rounded to 6 significant figures. Currency uses the European Central Bank's daily rates (via Frankfurter), updated once a working day.
+{% endhint %}
+
+### /convert length
+
+Length: Metres, feet, miles, inches, light years...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert mass
+
+Mass: Kilograms, pounds, stone, ounces...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert temperature
+
+Temperature: Celsius, Fahrenheit, kelvin
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert volume
+
+Volume: Litres, gallons, pints, cups...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert speed
+
+Speed: km/h, mph, m/s, knots
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert area
+
+Area: Square metres, acres, hectares...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert time
+
+Time: Seconds, hours, days, years...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert data
+
+Data: Bytes, KB, MB, GiB, bits...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert angle
+
+Angle: Degrees, radians, gradians, turns
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert energy
+
+Energy: Joules, calories, kWh, BTU...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert pressure
+
+Pressure: PSI, bar, atmospheres, pascals...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert power
+
+Power: Watts, kilowatts, horsepower...
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert frequency
+
+Frequency: Hertz, MHz, GHz, rpm
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert fuel
+
+Fuel economy: mpg (US/UK), L/100km, km/L
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert currency
+
+Currency: Live exchange rates (GBP, USD, EUR...)
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Number | Yes | How much to convert |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert colour
+
+Colour: Hex, RGB, HSL, CMYK
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Text | Yes | The colour, e.g. #ff8800, f80, 255 136 0 or 32 100 50 |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert base
+
+Number base: Binary, octal, decimal, hex, base 36
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Text | Yes | The number, e.g. 101101, ff or 255 |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+
+### /convert minecraft
+
+Minecraft: Overworld ↔ Nether coords, items ↔ stacks ↔ shulkers
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `amount` | Text | Yes | Items (e.g. 5000) or coordinates (e.g. 800 -1200 or 800 64 -1200) |
+| `from` | Text | Yes | Convert from (start typing to search) |
+| `to` | Text | Yes | Convert to (start typing to search) |
+| `stack_size` | Whole number | No | Items per stack (default 64). Choices: 64 (most items), 16 (ender pearls, eggs, signs...), 1 (tools, armour...) |
+
 ## /emoji
 
 Emoji tools
@@ -216,6 +405,50 @@ Get a nice sepia overlay on an avatar
 | Option | Type | Required | What it does |
 |---|---|---|---|
 | `user` | User | Yes | The user to create the avatar for. |
+
+## /info
+
+Info about Real-E, its docs, this server, a role or a channel. For info about a person, use `/user`.
+
+### /info bot
+
+Real-E's version, uptime, servers and ping
+
+### /info developer
+
+Who makes Real-E
+
+### /info docs
+
+Links to the Real-E docs
+
+### /info privacy
+
+What Real-E keeps about you
+
+### /info invite
+
+How to get Real-E in your server
+
+### /info server
+
+Info about this server
+
+### /info role
+
+Info about a role
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `role` | Role | Yes | The role |
+
+### /info channel
+
+Info about a channel (this one if you leave it empty)
+
+| Option | Type | Required | What it does |
+|---|---|---|---|
+| `channel` | Channel | No | The channel |
 
 ## /lookup
 

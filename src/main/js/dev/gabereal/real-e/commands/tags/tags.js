@@ -96,7 +96,7 @@ module.exports = {
             await QuickPrefix.findOneAndUpdate(
                 { guildId },
                 { prefix },
-                { upsert: true, new: true }
+                { upsert: true, returnDocument: 'after' }
             );
 
             return interaction.reply({ content: `Quick tag prefix set to \`${prefix}\``, flags: MessageFlags.Ephemeral });
