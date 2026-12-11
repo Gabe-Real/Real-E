@@ -42,6 +42,7 @@
 
 ## More
 
+* [Staff Members](staff-members.md)
 * [Changelog](changelog.md)
 * [Roadmap](roadmap.md)
 * [Privacy Policy](privacy.md)
