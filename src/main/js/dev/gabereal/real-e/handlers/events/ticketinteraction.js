@@ -129,6 +129,8 @@ async function closeTicket(interaction) {
     const reason = interaction.fields.getTextInputValue('closeReasonTicket');
     await interaction.reply({ content: `🔐 Closing this ticket...` });
 
+    const HOW_TO_VIEW = '-# To read the transcript, download the file and open it in your browser';
+
     const transcript = await createTranscript(channel, {
         limit: -1,
         returnBuffer: false,
@@ -139,14 +141,14 @@ async function closeTicket(interaction) {
         if (member) {
             await member.send({
                 content: `💖 Your ticket, **${channel.name}**,  was closed by <@${interaction.user.id}> in **${interaction.guild.name}**\n\n` +
-                    `**__Ticket closed for the following reason:__**\n${reason}`,
+                    `**__Ticket closed for the following reason:__**\n${reason}\n\n${HOW_TO_VIEW}`,
                 files: [transcript]
             }).catch(() => {});
         }
 
         await archive.send({
             content: `💖 **${channel.name}** was closed by <@${interaction.user.id}>, created by ${member ? `<@${member.id}>` : `\`${userId}\` (left the server)`}\n\n` +
-                `**__Ticket closed for the following reason:__**\n${reason}`,
+                `**__Ticket closed for the following reason:__**\n${reason}\n\n${HOW_TO_VIEW}`,
             files: [transcript],
             allowedMentions: { parse: [] }
         }).catch(err => console.error('[tickets] Failed to archive transcript:', err.message));
@@ -163,7 +165,7 @@ async function sendTranscript(interaction) {
         filename: `${interaction.channel.name}.html`
     });
 
-    await interaction.editReply({ content: `🌍 Your transcript cache:`, files: [file] });
+    await interaction.editReply({ content: '🌍 Your transcript\n-# To read it, download the file and open it in your browser', files: [file] });
 }
 
 module.exports = {

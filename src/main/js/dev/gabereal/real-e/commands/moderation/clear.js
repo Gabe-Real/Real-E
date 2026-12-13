@@ -167,7 +167,7 @@ async function deleteMessages(interaction, channel, found, options, onProgress =
                 saveImages: false,
                 poweredBy: false,
             }));
-            embed.setFooter({ text: 'Transcript of the deleted messages attached' });
+            embed.setFooter({ text: 'To see the deleted messages, download the attached transcript and open it in your browser' });
         } catch (err) {
             console.warn('[clear] Transcript failed:', err.message);
         }
