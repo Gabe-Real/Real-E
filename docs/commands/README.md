@@ -24,6 +24,9 @@ Every Real-E command in one place. Click a category for the full options.
 | `/logs` | [Logging](logging.md) | Log configuration |
 | `/logparser` | [Minecraft Log Parser](logparser.md) | Minecraft log parser settings |
 | `Parse Minecraft Log` | [Minecraft Log Parser](logparser.md) | Right-click a message → Apps |
+| `/mcalerts` | [Minecraft](minecraft.md) | Post Minecraft updates and Modrinth mod updates in a channel |
+| `/mcstatus` | [Minecraft](minecraft.md) | Check if a Minecraft server is online, and who's playing |
+| `/patchnotes` | [Minecraft](minecraft.md) | Show the Minecraft: Java Edition patch notes for a version |
 | `/notify` | [YouTube & Twitch Alerts](notify.md) | YouTube upload and Twitch live alerts. |
 | `/tags` | [Tags](tags.md) | Manage or view tags |
 | `/bansync` | [Utility](utility.md) | Manage ban sync networks (Bot Owner only) |

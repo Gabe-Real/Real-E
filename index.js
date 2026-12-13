@@ -11,6 +11,7 @@ const { handleQuickTag } = require('./src/main/js/dev/gabereal/real-e/handlers/c
 const { startChristmasStatus } = require('./src/main/js/dev/gabereal/real-e/handlers/events/christmasStatus');
 const { startTempBanWatcher } = require('./src/main/js/dev/gabereal/real-e/utils/tempBans');
 const { startNotifyPoller } = require('./src/main/js/dev/gabereal/real-e/utils/notifyPoller');
+const { startMinecraftPoller } = require('./src/main/js/dev/gabereal/real-e/modules/minecraft/poller');
 const { setupLogParser } = require('./src/main/js/dev/gabereal/real-e/modules/logparser');
 const { logCommand } = require('./src/main/js/dev/gabereal/real-e/utils/commandLog');
 const { setupAccess } = require('./src/main/js/dev/gabereal/real-e/modules/access');
@@ -324,6 +325,7 @@ client.once(Events.ClientReady, c => {
     startChristmasStatus(c);
     startTempBanWatcher(c);
     startNotifyPoller(c);
+    startMinecraftPoller(c);
     setupLogParser(c);
     startStatusMonitor(c);
 });

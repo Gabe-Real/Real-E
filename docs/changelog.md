@@ -4,6 +4,7 @@ Newest first.
 
 | Date | Update |
 |---|---|
+| 13 Dec 2026 | Added Minecraft updates: `/mcalerts` posts new releases and snapshots (with pings, a custom message, threads and publishing) and new Modrinth mod versions. Also added `/patchnotes` and `/mcstatus`. |
 | 13 Dec 2026 | `/clear` now deletes messages older than 14 days too (one at a time). Added `/info staff`. "Check staff" in `/reale staff` now publicly says whether someone is Real-E staff, with a `user` option. Server mute/deafen logs only appear when a moderator did it. |
 | 11 Dec 2026 | Added the [Terms of Service](terms.md) and `/info terms`. `/privacy` and `/info privacy` now link to it. |
 | 11 Dec 2026 | Added `/clear` (11 filters, skips pinned and old messages, asks before deleting more than 50, logs a transcript) and new `/lookup` options: Wikipedia, Modrinth, GitHub, Minecraft Wiki and CurseForge (with an API key). |

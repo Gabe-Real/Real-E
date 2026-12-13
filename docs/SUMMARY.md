@@ -10,6 +10,7 @@
 
 * [Moderation & Cases](features/moderation-and-cases.md)
 * [Minecraft Log Parser](features/minecraft-log-parser.md)
+* [Minecraft Updates](features/minecraft-updates.md)
 * [YouTube & Twitch Alerts](features/youtube-and-twitch-alerts.md)
 * [Access & Staff](features/access-and-staff.md)
 * [Status](features/status.md)
@@ -20,6 +21,7 @@
   * [Moderation](commands/moderation.md)
   * [Logging](commands/logging.md)
   * [Minecraft Log Parser](commands/logparser.md)
+  * [Minecraft](commands/minecraft.md)
   * [YouTube & Twitch Alerts](commands/notify.md)
   * [Tags](commands/tags.md)
   * [Utility](commands/utility.md)
