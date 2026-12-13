@@ -30,13 +30,18 @@ const actions = {
         const user = ctx.options.getUser('user') ?? ctx.user;
         const level = await roles.levelOf(user.id);
         if (level === 'none') {
-            return reply([text(`## 🍁 Not Real-E staff\n<@${user.id}> is not part of the Real-E staff team\n-# See the whole team with /info staff`)]);
+            return reply([
+                text(`# 🍁 Not Real-E staff`),
+                divider(),
+                text(`<@${user.id}> is not part of the Real-E staff team\n-# See the whole team with /info staff`)
+            ]);
         }
         const role = { dev: 'a Real-E **Developer**', management: 'part of Real-E **Management**', staff: 'Real-E **Staff**' }[level];
         return reply([
-            text(`## 🍃 Real-E staff`),
+            text(`# 🍃 Real-E staff`),
             divider(),
-            text(`<@${user.id}> is ${role}\n-# See the whole team with /info staff`)]);
+            text(`<@${user.id}> is ${role}\n-# See the whole team with /info staff`)
+        ]);
     },
 
     async guild_info(ctx) {
