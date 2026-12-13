@@ -94,14 +94,18 @@ module.exports = {
 
         // Only count mute/deafen changes while they're in a call. Joining a call also "changes" these
         // (from nothing to off, or to on if a mod muted them before they left), which isn't a mod action.
+        // The values are copied now, because discord.js keeps updating newState as more voice events arrive.
         const inCallBothTimes = Boolean(oldState.channelId && newState.channelId);
-        const toggled = (t) => inCallBothTimes
-            && typeof oldState[t.key] === 'boolean' && typeof newState[t.key] === 'boolean'
-            && oldState[t.key] !== newState[t.key];
-        const muteOrDeafChanged = TOGGLES.some(toggled);
-        const left = oldState.channelId && !newState.channelId;
-        const moved = oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId;
-        if (!muteOrDeafChanged && !left && !moved) return;
+        const changes = TOGGLES
+            .filter(t => inCallBothTimes
+                && typeof oldState[t.key] === 'boolean' && typeof newState[t.key] === 'boolean'
+                && oldState[t.key] !== newState[t.key])
+            .map(t => ({ t, turnedOn: newState[t.key] }));
+        const oldChannelId = oldState.channelId;
+        const newChannelId = newState.channelId;
+        const left = Boolean(oldChannelId && !newChannelId);
+        const moved = Boolean(oldChannelId && newChannelId && oldChannelId !== newChannelId);
+        if (!changes.length && !left && !moved) return;
 
         // Nothing to do if this server hasn't set a mod log channel.
         const config = await ModLog.findOne({ guildId: guild.id }).lean();
@@ -109,14 +113,16 @@ module.exports = {
 
         await queue(guild.id, async () => {
             await wait(AUDIT_DELAY);
+            // Everything below needs the audit log to know a moderator did it (not the person themselves).
             const auditOk = canReadAudit(guild);
-            const channelId = newState.channelId ?? oldState.channelId;
+            if (!auditOk) return;
+            const channelId = newChannelId ?? oldChannelId;
 
-            // Server mute / deafen (and turning them off again)
-            for (const t of TOGGLES) {
-                if (!toggled(t)) continue;
-                const turnedOn = newState[t.key];
-                const entry = auditOk ? await findMemberUpdate(guild, member.id, t.audit, turnedOn) : null;
+            // Server mute / deafen (and turning them off again). Only logged when the audit log shows a
+            // moderator did it, so muting or deafening yourself never shows up here.
+            for (const { t, turnedOn } of changes) {
+                const entry = await findMemberUpdate(guild, member.id, t.audit, turnedOn);
+                if (!entry) continue;
                 const [title, colour] = turnedOn ? t.on : t.off;
                 await sendModLog(guild, buildEmbed({
                     title, colour, member, entry, auditOk,
@@ -126,26 +132,26 @@ module.exports = {
 
             // Leaving a call is only logged if a moderator did it. Without the audit log we can't
             // tell a disconnect from someone just leaving, so those are skipped.
-            if (left && auditOk) {
+            if (left) {
                 const entry = await findGroupedEntry(guild, AuditLogEvent.MemberDisconnect);
                 // /disconnect already logs itself with the real moderator, so skip Real-E's own.
                 if (entry && entry.executor?.id !== client.user.id) {
                     await sendModLog(guild, buildEmbed({
                         title: '📵 Disconnected from Voice', colour: 'Red', member, entry, auditOk,
-                        channelText: `<#${oldState.channelId}>`,
+                        channelText: `<#${oldChannelId}>`,
                     }));
                 }
             }
 
-            if (moved && auditOk) {
+            if (moved) {
                 const entry = await findGroupedEntry(guild, AuditLogEvent.MemberMove,
-                    e => !e.extra?.channel || e.extra.channel.id === newState.channelId);
+                    e => !e.extra?.channel || e.extra.channel.id === newChannelId);
                 if (entry) {
                     await sendModLog(guild, buildEmbed({
                         title: '🔀 Moved to Another Call', colour: 'Blurple', member, entry, auditOk,
                         extra: [
-                            { name: 'From', value: `<#${oldState.channelId}>`, inline: true },
-                            { name: 'To', value: `<#${newState.channelId}>`, inline: true },
+                            { name: 'From', value: `<#${oldChannelId}>`, inline: true },
+                            { name: 'To', value: `<#${newChannelId}>`, inline: true },
                         ],
                     }));
                 }

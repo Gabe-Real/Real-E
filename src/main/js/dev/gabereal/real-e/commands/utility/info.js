@@ -7,7 +7,7 @@ const {
 const { SectionBuilder, TextDisplayBuilder, ButtonBuilder } = require('discord.js');
 const { text, divider, section, gallery, buttons, heading, v2, notice, ButtonStyle } = require('../../utils/ui');
 const { requestUrl } = require('../../modules/access/links');
-const { devIds } = require('../../modules/staff/roles');
+const { devIds, listAll } = require('../../modules/staff/roles');
 
 const ROOT = path.resolve(__dirname, '../../../../../../../..');
 const GITHUB = 'https://github.com/Gabe-Real/Real-E';
@@ -186,6 +186,20 @@ function termsInfo() {
     ]);
 }
 
+async function staffInfo() {
+    const { dev, management, staff } = await listAll();
+    const count = dev.length + management.length + staff.length;
+    const list = (ids) => (ids.length ? ids.map(id => `- <@${id}>`).join('\n') : '-# Nobody yet');
+    return v2([
+        heading('👥 Real-E staff', `${count} ${count === 1 ? 'person looks' : 'people look'} after Real-E`),
+        divider(),
+        text(`### Developers\n${list(dev)}\n### Management\n${list(management)}\n### Staff\n${list(staff)}`),
+        text('-# Anyone else saying they\'re Real-E staff isn\'t. Report it in Gabe\'s Discord server'),
+        divider(),
+        buttons({ url: docsUrl('staff'), label: 'Staff page in the docs' }),
+    ]);
+}
+
 function inviteInfo() {
     return v2([
         heading('📨 Getting Real-E', 'Real-E is invite-only'),
@@ -360,6 +374,7 @@ module.exports = {
         .addSubcommand(sub => sub.setName('privacy').setDescription('What Real-E keeps about you'))
         .addSubcommand(sub => sub.setName('terms').setDescription('The rules for using Real-E'))
         .addSubcommand(sub => sub.setName('invite').setDescription('How to get Real-E in your server'))
+        .addSubcommand(sub => sub.setName('staff').setDescription('Who\'s on the Real-E staff team'))
         .addSubcommand(sub => sub.setName('server').setDescription('Info about this server'))
         .addSubcommand(sub => sub.setName('role').setDescription('Info about a role')
             .addRoleOption(o => o.setName('role').setDescription('The role').setRequired(true)))
@@ -378,6 +393,7 @@ module.exports = {
         if (sub === 'privacy') return interaction.reply(privacyInfo());
         if (sub === 'terms') return interaction.reply(termsInfo());
         if (sub === 'invite') return interaction.reply(inviteInfo());
+        if (sub === 'staff') return interaction.reply(await staffInfo());
         if (sub === 'server') return interaction.reply(await serverInfo(interaction));
         if (sub === 'channel') return interaction.reply(channelInfo(interaction));
         if (sub === 'role') {

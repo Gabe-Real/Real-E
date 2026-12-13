@@ -82,7 +82,7 @@ Browse every case in this server
 
 Delete messages in the channel you run it in. Pick a filter, then how many matching messages to delete. Every filter can also be narrowed with `user` and `text`. The reply is only shown to you.
 
-- Messages older than 14 days and pinned messages are skipped (Discord doesn't allow bulk-deleting old messages). The reply says how many were skipped and why.
+- Pinned messages are skipped. Messages older than 14 days are deleted too, but Discord only allows those one at a time, so they're slower (about one a second). The reply shows progress and says how many were old.
 - Deleting more than 50 asks you to confirm first.
 - The mod log gets the count, filter, channel and moderator, with an HTML transcript of the deleted messages attached.
 - You need **Manage Messages**, and so does Real-E (plus **Read Message History**).

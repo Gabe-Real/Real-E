@@ -25,11 +25,15 @@ function getGuild(ctx) {
 }
 
 const actions = {
+    // Posted publicly, so anyone can see whether someone really is Real-E staff.
     async check_staff(ctx) {
-        const { dev, management, staff } = await roles.listAll();
-        const list = (ids) => ids.length ? ids.map(id => `- <@${id}> \`${id}\``).join('\n') : '-# nobody';
-        return card('📖 Real-E staff', `${dev.length + management.length + staff.length} people with access`,
-            `### Developers\n${list(dev)}\n### Management\n${list(management)}\n### Staff\n${list(staff)}`);
+        const user = ctx.options.getUser('user') ?? ctx.user;
+        const level = await roles.levelOf(user.id);
+        if (level === 'none') {
+            return reply([text(`## ❌ Not Real-E staff\n<@${user.id}> is not part of the Real-E staff team\n-# See the whole team with /info staff`)]);
+        }
+        const role = { dev: 'a Real-E **Developer**', management: 'part of Real-E **Management**', staff: 'Real-E **Staff**' }[level];
+        return reply([text(`## ✅ Real-E staff\n<@${user.id}> is ${role}\n-# See the whole team with /info staff`)]);
     },
 
     async guild_info(ctx) {
@@ -107,7 +111,7 @@ const actions = {
 };
 
 const choices = [
-    ['📖 Check staff', 'check_staff'],
+    ['🛡️ Check if someone is staff (user, or you)', 'check_staff'],
     ['🔍 View information about a server Real-E is in (guild_id)', 'guild_info'],
     ['🤖 View bots in a server Real-E is in (guild_id)', 'guild_bots'],
     ['🚧 Debug Real-E\'s permissions in a server (guild_id)', 'guild_perms'],

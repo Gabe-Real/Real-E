@@ -430,6 +430,10 @@ What Real-E keeps about you
 
 The rules for using Real-E
 
+### /info staff
+
+Who's on the Real-E staff team
+
 ### /info invite
 
 How to get Real-E in your server

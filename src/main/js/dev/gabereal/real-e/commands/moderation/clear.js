@@ -6,8 +6,8 @@ const { generateFromMessages } = require('discord-html-transcripts');
 const { text, divider, buttons, heading, v2, notice } = require('../../utils/ui');
 const { sendModLog } = require('../../utils/modlog');
 
-// Discord only bulk-deletes messages under 14 days old, 100 at a time. A minute of margin so a
-// message that turns 14 days old mid-command doesn't make the whole batch fail.
+// Discord only bulk-deletes messages under 14 days old, 100 at a time. Older ones are deleted one by one.
+// A minute of margin so a message that turns 14 days old mid-command doesn't make a bulk batch fail.
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000 - 60_000;
 const MAX_AMOUNT = 500;
 const SCAN_LIMIT = 1000;          // most messages looked through for filtered clears
@@ -63,14 +63,15 @@ function buildData() {
 }
 
 /**
- * Looks back through the channel for the last `amount` messages that match. Ones that can't be
- * bulk-deleted are counted instead (pinned, older than 14 days, or system messages).
+ * Looks back through the channel for the last `amount` messages that match.
+ * Messages under 14 days old go in `recent` (bulk-deleted, fast). Older ones go in `old` (Discord only
+ * lets them be deleted one at a time, which is slower). Pinned and undeletable ones are counted, not deleted.
  */
 async function findMessages(channel, filter, options) {
     const test = FILTERS[filter][1];
     const extra = (m) => (!options.user || m.author.id === options.user.id)
         && (!options.text || m.content.toLowerCase().includes(options.text.toLowerCase()));
-    const result = { deletable: [], pinned: 0, old: 0, other: 0, scanned: 0 };
+    const result = { recent: [], old: [], pinned: 0, other: 0, scanned: 0 };
     const cutoff = Date.now() - FOURTEEN_DAYS;
     const limit = filter === 'all' && !options.user && !options.text ? options.amount : SCAN_LIMIT;
     let before;
@@ -82,51 +83,77 @@ async function findMessages(channel, filter, options) {
             result.scanned++;
             if (!test(m, options) || !extra(m)) continue;
             if (m.pinned) result.pinned++;
-            else if (m.createdTimestamp < cutoff) result.old++;
-            else if (!m.bulkDeletable) result.other++;
-            else result.deletable.push(m);
-            if (result.deletable.length + result.pinned + result.old + result.other >= options.amount) return result;
+            else if (m.createdTimestamp >= cutoff && m.bulkDeletable) result.recent.push(m);
+            else if (m.createdTimestamp < cutoff && m.deletable) result.old.push(m);
+            else result.other++;
+            if (result.recent.length + result.old.length + result.pinned + result.other >= options.amount) return result;
         }
         before = batch.last().id;
-        // Everything from here back is too old to delete, so stop looking once we have something to report.
-        if (batch.last().createdTimestamp < cutoff && (result.deletable.length || result.old)) break;
     }
     return result;
 }
 
-/** "13 older than 14 days, 2 pinned" (or '' when nothing was skipped). */
+const total = (found) => found.recent.length + found.old.length;
+
+/** "2 pinned, 1 that can't be deleted" (or '' when nothing was skipped). */
 function skipped(found) {
     return [
-        found.old && `${found.old} older than 14 days`,
         found.pinned && `${found.pinned} pinned`,
         found.other && `${found.other} that can't be deleted`,
     ].filter(Boolean).join(', ');
 }
 
-/** "Deleted 87 · skipped 13 older than 14 days" */
-function summary(found, deleted) {
-    const s = skipped(found);
-    return `Deleted ${deleted}${s ? ` · skipped ${s}` : ''}`;
+/** "Deleted 87 (12 older than 14 days) · skipped 2 pinned" */
+function summary(found, { deleted, oldDeleted, missed }) {
+    const s = [skipped(found), missed && `${missed} that had already gone`].filter(Boolean).join(', ');
+    return `Deleted ${deleted}${oldDeleted ? ` (${oldDeleted} older than 14 days)` : ''}${s ? ` · skipped ${s}` : ''}`;
 }
 
-/** Deletes in batches of 100, logs it to the mod log with a transcript, and returns how many went. */
-async function deleteMessages(interaction, channel, found, options) {
-    let deleted = 0;
-    for (let i = 0; i < found.deletable.length; i += 100) {
-        const chunk = found.deletable.slice(i, i + 100);
-        const res = chunk.length === 1
-            ? await chunk[0].delete().then(() => 1).catch(() => 0)
-            : await channel.bulkDelete(chunk.map(m => m.id), true).then(c => c.size).catch(() => 0);
-        deleted += res;
+/** Old messages are deleted one by one, roughly one a second. "about 2 minutes" for the confirm message. */
+function slowNote(found) {
+    if (!found.old.length) return '';
+    const minutes = Math.max(1, Math.round(found.old.length * 1.2 / 60));
+    return `\n-# ${found.old.length} of them are older than 14 days. Discord makes those go one at a time, so this takes about ${minutes} minute${minutes === 1 ? '' : 's'}`;
+}
+
+/**
+ * Deletes everything found: recent messages in batches of 100, then old ones one at a time.
+ * `onProgress(done, total)` is called now and then so the reply can show a count.
+ * Logs to the mod log with a transcript of what was deleted.
+ */
+async function deleteMessages(interaction, channel, found, options, onProgress = async () => {}) {
+    const gone = [];
+    for (let i = 0; i < found.recent.length; i += 100) {
+        const chunk = found.recent.slice(i, i + 100);
+        if (chunk.length === 1) {
+            if (await chunk[0].delete().then(() => true).catch(() => false)) gone.push(chunk[0]);
+        } else {
+            const removed = await channel.bulkDelete(chunk.map(m => m.id), true).catch(() => null);
+            if (removed) gone.push(...chunk.filter(m => removed.has(m.id)));
+        }
     }
 
-    if (deleted) {
+    let oldDeleted = 0;
+    let lastUpdate = Date.now();
+    for (const m of found.old) {
+        // discord.js waits for Discord's rate limit between these by itself.
+        if (await m.delete().then(() => true).catch(() => false)) {
+            gone.push(m);
+            oldDeleted++;
+        }
+        if (Date.now() - lastUpdate > 5000) {
+            lastUpdate = Date.now();
+            await onProgress(gone.length, total(found)).catch(() => {});
+        }
+    }
+
+    if (gone.length) {
         const embed = new EmbedBuilder()
             .setTitle('🧹 Messages Cleared')
             .setColor('Orange')
             .addFields(
                 { name: 'Channel', value: `<#${channel.id}>`, inline: true },
-                { name: 'Deleted', value: String(deleted), inline: true },
+                { name: 'Deleted', value: String(gone.length), inline: true },
                 { name: 'Filter', value: describeFilter(options), inline: false },
                 { name: 'Moderator', value: `<@${interaction.user.id}>`, inline: true },
             )
@@ -134,7 +161,7 @@ async function deleteMessages(interaction, channel, found, options) {
         const files = [];
         try {
             // Oldest first, so the transcript reads like the channel did.
-            const messages = [...found.deletable].sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+            const messages = [...gone].sort((a, b) => a.createdTimestamp - b.createdTimestamp);
             files.push(await generateFromMessages(messages, channel, {
                 filename: `cleared-${channel.name}-${new Date().toISOString().slice(0, 10)}.html`,
                 saveImages: false,
@@ -146,7 +173,16 @@ async function deleteMessages(interaction, channel, found, options) {
         }
         await sendModLog(interaction.guild, embed, { files });
     }
-    return deleted;
+    return { deleted: gone.length, oldDeleted, missed: total(found) - gone.length };
+}
+
+/** Runs the delete, showing "Deleting... 40 of 120" while old messages go one by one, then the result. */
+async function runDelete(interaction, channel, found, options) {
+    const progress = (done, all) => interaction.editReply(v2([heading('🧹 Deleting...', `${done} of ${all} done. Older messages go one at a time`)]));
+    if (found.old.length) await progress(0, total(found)).catch(() => {});
+    const result = await deleteMessages(interaction, channel, found, options, progress);
+    // If this took longer than Discord allows (15 minutes), the reply can't be edited any more. The mod log still has it.
+    return interaction.editReply(v2([heading('🧹 Messages cleared', summary(found, result))])).catch(() => {});
 }
 
 function describeFilter({ filter, user, text: t }) {
@@ -182,27 +218,26 @@ module.exports = {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const found = await findMessages(channel, filter, options);
 
-        if (!found.deletable.length) {
+        if (!total(found)) {
             const why = skipped(found) ? `Skipped ${skipped(found)}` : `No matching messages in the last ${found.scanned} messages`;
             return interaction.editReply(v2([heading('🧹 Nothing to delete', why)]));
         }
 
-        if (found.deletable.length > CONFIRM_OVER) {
+        if (total(found) > CONFIRM_OVER) {
             const token = randomBytes(6).toString('hex');
             pending.set(token, { userId: interaction.user.id, channelId: channel.id, found, options, expires: Date.now() + CONFIRM_TIMEOUT });
             setTimeout(() => pending.delete(token), CONFIRM_TIMEOUT).unref();
             return interaction.editReply(v2([
-                heading(`🧹 Delete ${found.deletable.length} messages?`, describeFilter(options)),
-                text(`This can't be undone.${skipped(found) ? `\n-# Skipping ${skipped(found)}` : ''}`),
+                heading(`🧹 Delete ${total(found)} messages?`, describeFilter(options)),
+                text(`This can't be undone.${slowNote(found)}${skipped(found) ? `\n-# Skipping ${skipped(found)}` : ''}`),
                 buttons(
-                    { id: `clear:confirm:${token}`, label: `Delete ${found.deletable.length}`, style: ButtonStyle.Danger },
+                    { id: `clear:confirm:${token}`, label: `Delete ${total(found)}`, style: ButtonStyle.Danger },
                     { id: `clear:cancel:${token}`, label: 'Cancel', style: ButtonStyle.Secondary },
                 ),
             ]));
         }
 
-        const deleted = await deleteMessages(interaction, channel, found, options);
-        return interaction.editReply(v2([heading('🧹 Messages cleared', summary(found, deleted))]));
+        return runDelete(interaction, channel, found, options);
     },
 
     // ✅ / Cancel on the "Delete 87 messages?" question: clear:confirm:<token> / clear:cancel:<token>
@@ -221,9 +256,7 @@ module.exports = {
 
         if (action === 'cancel') return interaction.update(v2([heading('🧹 Cancelled', 'Nothing was deleted')]));
 
-        await interaction.update(v2([heading('🧹 Deleting...', `${job.found.deletable.length} messages`)]));
-        const channel = interaction.channel;
-        const deleted = await deleteMessages(interaction, channel, job.found, job.options);
-        return interaction.editReply(v2([heading('🧹 Messages cleared', summary(job.found, deleted))]));
+        await interaction.update(v2([heading('🧹 Deleting...', `${total(job.found)} messages`)]));
+        return runDelete(interaction, interaction.channel, job.found, job.options);
     },
 };
